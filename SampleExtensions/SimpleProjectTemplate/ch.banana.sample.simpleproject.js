@@ -16,7 +16,7 @@
 
 function exec() {
   let profit = getProfit(Banana.document);
-  Banana.Ui.showInformation(`${getProfitLabel(profit)}: ${Banana.converter.toLocalAmountFormat(profit)}`);
+  Banana.Ui.showInformation('Result', `${getProfitLabel(profit)}: ${Banana.Converter.toLocaleNumberFormat(profit)}`);
 }
 
 function getProfit(doc) {
