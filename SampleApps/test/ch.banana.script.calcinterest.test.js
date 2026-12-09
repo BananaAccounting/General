@@ -148,6 +148,59 @@ CalcInterestTest.prototype.testValidateParams = function () {
     params.data[2].value = '1.25';
     Test.assertIsEqual(validateParams(params), true);
     Test.assert(!params.data[2].errorMsg, "corrected credit rate still has an error message");
+
+    // no account selected
+    params.data[0].value = '';
+    Test.assertIsEqual(validateParams(params), false);
+    Test.assert(params.data[0].errorMsg && params.data[0].errorMsg.length > 0, "empty account without error message");
+}
+
+// GetBalanceSheetAccounts and ConvertParam(param, accounts) exist only in the new version.
+// No logging, only assertions.
+CalcInterestTest.prototype.testBalanceSheetAccounts = function () {
+    if (typeof GetBalanceSheetAccounts !== "function")
+        return;
+    var file1 = "file:script/../test/testcases/calcinterest.ac2";
+    var banDoc = Banana.application.openDocument(file1);
+    Test.assert(banDoc, "Banana document " + file1 + " not found");
+    if (!banDoc)
+        return;
+
+    var accounts = GetBalanceSheetAccounts(banDoc);
+    Test.assert(accounts.length > 0, "no balance sheet accounts found");
+    var found1001 = false;
+    for (var i = 0; i < accounts.length; i++) {
+        var row = banDoc.table("Accounts").findRowByValue("Account", accounts[i].id);
+        var bClass = String(row.value("BClass"));
+        Test.assert(bClass === "1" || bClass === "2", "account " + accounts[i].id + " has BClass " + bClass);
+        Test.assertIsEqual(accounts[i].text, accounts[i].id + " - " + row.value("Description"));
+        if (accounts[i].id == "1001")
+            found1001 = true;
+    }
+    Test.assert(found1001, "account 1001 not in the list");
+}
+
+CalcInterestTest.prototype.testConvertParamAccount = function () {
+    if (typeof GetBalanceSheetAccounts !== "function")
+        return;
+    var accounts = [
+        { id: "1000", text: "1000 - Cash" },
+        { id: "1020", text: "1020 - Bank - CHF" }
+    ];
+    var param = { accountId: "1020", interestRateDebit: 0, interestRateCredit: 0, daysYear: 365, roundDecimals: 3 };
+    var item = ConvertParam(param, accounts).data[0];
+    Test.assertIsEqual(item.type, "combobox");
+    Test.assertIsEqual(item.items.length, 2);
+    Test.assertIsEqual(item.value, "1020 - Bank - CHF");
+
+    // selected text is mapped back to the account id
+    item.value = "1000 - Cash";
+    item.readValue();
+    Test.assertIsEqual(param.accountId, "1000");
+
+    // saved account not in the list -> empty selection
+    param.accountId = "9999";
+    Test.assertIsEqual(ConvertParam(param, accounts).data[0].value, "");
 }
 
 // Global helper (not a prototype method, so the framework does not run it as a test)

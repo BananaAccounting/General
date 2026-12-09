@@ -97,5 +97,11 @@
 \begin{test}{testValidateParams}
 \keyvalue{Result}{Passed}
 \end{test}
+\begin{test}{testBalanceSheetAccounts}
+\keyvalue{Result}{Passed}
+\end{test}
+\begin{test}{testConvertParamAccount}
+\keyvalue{Result}{Passed}
+\end{test}
 \end{testcase}
 \end{document}

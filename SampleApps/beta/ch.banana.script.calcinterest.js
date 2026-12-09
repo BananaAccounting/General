@@ -1,7 +1,7 @@
 // This script calculate an interest rate for the defined period
 // @id = ch.banana.script.calcinterest.js
 // @version = 1.0
-// @pubdate = 2026-12-03
+// @pubdate = 2026-12-09
 // @publisher = Banana.ch SA
 // @description = Calculate interest on account (exact days)
 // @task = app.command
@@ -57,7 +57,7 @@ function settingsDialog() {
     if (!Banana.document)
         return false;
     var parameters = LoadParameters(Banana.document);
-    var convertedParam = ConvertParam(parameters);
+    var convertedParam = ConvertParam(parameters, GetBalanceSheetAccounts(Banana.document));
     if (!Banana.Ui.openPropertyEditor('Calculate interest rate', convertedParam))
         return false;
     for (var i = 0; i < convertedParam.data.length; i++) {
@@ -78,19 +78,37 @@ function settingsDialog() {
     return true;
 }
 
-function ConvertParam(param) {
+// accounts: list returned by GetBalanceSheetAccounts()
+function ConvertParam(param, accounts) {
     var convertedParam = {};
     convertedParam.version = '1.0';
     convertedParam.data = [];
 
+    var accountItems = [];
+    var accountValue = '';
+    for (var i = 0; i < accounts.length; i++) {
+        accountItems.push(accounts[i].text);
+        if (accounts[i].id == param.accountId)
+            accountValue = accounts[i].text;
+    }
+
     var currentParam = {};
     currentParam.name = 'accountId';
-    currentParam.title = 'Account number';
-    currentParam.type = 'string';
-    currentParam.value = param.accountId ? param.accountId : '';
-    currentParam.defaultvalue = '1001';
+    currentParam.title = 'Account';
+    currentParam.type = 'combobox';
+    currentParam.items = accountItems;
+    // saved account no longer in the list -> empty, validateParams() asks to select one
+    currentParam.value = accountValue;
+    currentParam.defaultvalue = accountItems.length > 0 ? accountItems[0] : '';
     currentParam.readValue = function () {
-        param.accountId = this.value;
+        // map the selected text back to the account id (ids may contain " - ")
+        param.accountId = '';
+        for (var j = 0; j < accounts.length; j++) {
+            if (accounts[j].text == this.value) {
+                param.accountId = accounts[j].id;
+                break;
+            }
+        }
     };
     convertedParam.data.push(currentParam);
 
@@ -148,7 +166,15 @@ function validateParams(params) {
     var isValid = true;
     for (var i = 0; i < params.data.length; i++) {
         var item = params.data[i];
-        if (item.name == 'interestRateDebit' || item.name == 'interestRateCredit') {
+        if (item.name == 'accountId') {
+            if (!item.value) {
+                item.errorMsg = "Select an account";
+                isValid = false;
+            } else {
+                item.errorMsg = "";
+            }
+        }
+        else if (item.name == 'interestRateDebit' || item.name == 'interestRateCredit') {
             if (ParseRate(item.value) === null) {
                 item.errorMsg = "Enter a number between 0 and 100 (max 3 decimals, '.' or ',')";
                 isValid = false;
@@ -158,6 +184,27 @@ function validateParams(params) {
         }
     }
     return isValid;
+}
+
+// Balance sheet accounts (BClass 1 and 2) of the Accounts table, for all file types.
+// Groups and Categories (income/expenses) have no BClass 1 or 2 and are excluded.
+// Returns [{ id: "1001", text: "1001 - Cash" }, ...]
+function GetBalanceSheetAccounts(doc) {
+    var accounts = [];
+    if (!doc)
+        return accounts;
+    var table = doc.table('Accounts');
+    if (!table)
+        return accounts;
+    for (var i = 0; i < table.rowCount; i++) {
+        var tRow = table.row(i);
+        var id = tRow.value('Account');
+        var bClass = String(tRow.value('BClass'));
+        if (!id || (bClass !== '1' && bClass !== '2'))
+            continue;
+        accounts.push({ id: id, text: id + ' - ' + tRow.value('Description') });
+    }
+    return accounts;
 }
 
 // Numbers are shown with 2 to 3 decimals (0 -> "0.00", 2.125 -> "2.125");
