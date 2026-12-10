@@ -55,9 +55,15 @@ function settingsDialog() {
         if (typeof convertedParam.data[i].readValue == "function")
             convertedParam.data[i].readValue();
     }
-    // values already checked by validateParams()
+    // invalid values are replaced by the defaults (rates 0%, decimals 3):
+    // the values used are shown in the printout
     parameters.interestRateDebit = ParseRate(parameters.interestRateDebit);
     parameters.interestRateCredit = ParseRate(parameters.interestRateCredit);
+    if (parameters.interestRateDebit === null)
+        parameters.interestRateDebit = 0;
+    if (parameters.interestRateCredit === null)
+        parameters.interestRateCredit = 0;
+    parameters.roundDecimals = GetRoundDecimals(parameters.roundDecimals);
     // save only the parameters edited in the dialog
     Banana.document.setScriptSettings(JSON.stringify({
         accountId: parameters.accountId,
@@ -89,7 +95,7 @@ function ConvertParam(param, accounts) {
     currentParam.title = 'Account';
     currentParam.type = 'combobox';
     currentParam.items = accountItems;
-    // saved account no longer in the list -> empty, validateParams() asks to select one
+    // saved account no longer in the list -> empty, exec() shows a message
     currentParam.value = accountValue;
     currentParam.defaultvalue = accountItems.length > 0 ? accountItems[0] : '';
     currentParam.readValue = function () {
@@ -110,7 +116,7 @@ function ConvertParam(param, accounts) {
     currentParam.type = 'string';
     currentParam.value = FormatRate(param.interestRateDebit);
     currentParam.defaultvalue = '0.00';
-    // keep the raw text, it is parsed and validated in settingsDialog()
+    // keep the raw text, converted with ParseRate() (invalid -> 0%)
     currentParam.readValue = function () {
         param.interestRateDebit = this.value;
     };
@@ -144,18 +150,20 @@ function ConvertParam(param, accounts) {
 
     currentParam = {};
     currentParam.name = 'roundDecimals';
+    // rounding of the interest amounts (at most the decimals of the accounting file)
     currentParam.title = 'Round the interest amount to nr. of decimals';
     currentParam.type = 'string';
     currentParam.value = String(param.roundDecimals);
     currentParam.defaultvalue = '3';
     currentParam.readValue = function () {
-        param.roundDecimals = Number(this.value);
+        // raw text, converted with GetRoundDecimals() (invalid -> default 3)
+        param.roundDecimals = this.value;
     };
     convertedParam.data.push(currentParam);
 
     currentParam = {};
     currentParam.name = 'compareCurrentInterest';
-    currentParam.title = 'Compare with Banana currentInterest (Act/365 only)';
+    currentParam.title = 'Check with Banana function currentInterest() (Act/365 only)';
     currentParam.type = 'bool';
     currentParam.value = param.compareCurrentInterest ? true : false;
     currentParam.defaultvalue = false;
@@ -170,31 +178,6 @@ function ConvertParam(param, accounts) {
 // Day count convention text, shared by the dialog and the printout
 function GetDayCountText(daysYear) {
     return daysYear == 360 ? 'Act/360 (actual days / 360)' : 'Act/365 Fixed (actual days / 365)';
-}
-
-// Called by openPropertyEditor before closing: returning false keeps the dialog open
-function validateParams(params) {
-    var isValid = true;
-    for (var i = 0; i < params.data.length; i++) {
-        var item = params.data[i];
-        if (item.name == 'accountId') {
-            if (!item.value) {
-                item.errorMsg = "Select an account";
-                isValid = false;
-            } else {
-                item.errorMsg = "";
-            }
-        }
-        else if (item.name == 'interestRateDebit' || item.name == 'interestRateCredit') {
-            if (ParseRate(item.value) === null) {
-                item.errorMsg = "Enter a number between 0 and 100 (max 3 decimals, '.' or ',')";
-                isValid = false;
-            } else {
-                item.errorMsg = "";
-            }
-        }
-    }
-    return isValid;
 }
 
 // Balance sheet accounts of the Accounts table.
@@ -281,7 +264,7 @@ function InitParameters(doc) {
     parameters.endDate = doc.endPeriod();
     // Base vor interest calculation, valid number are 360 and 365
     parameters.daysYear = 365;
-    // round the interest amount to nr. of decimal  
+    // round the interest amount to nr. of decimals (at most the decimals of the accounting file)
     parameters.roundDecimals = 3;
     // if true use budget data
     parameters.useBudgetData = false;
@@ -350,9 +333,15 @@ function CalcInterest(doc, param) {
         daysNumberDebit = 0;
         daysNumberCredit = 0;
         days = 0;
-        balance = Number(accountCard.value(rowNr, 'JBalance'));
+        // balance as text from the account card: used as is in the SDecimal calculations
+        var balance = accountCard.value(rowNr, 'JBalance');
         if (accountingInfo.multiCurrency)
-            balance = Number(accountCard.value(rowNr, 'JBalanceAccountCurrency'));
+            balance = accountCard.value(rowNr, 'JBalanceAccountCurrency');
+        // empty or missing value: zero balance, the row gives no numbers
+        if (!balance)
+            balance = "0";
+        // sign of the balance: 1 debit, -1 credit, 0 zero
+        var balanceSign = Banana.SDecimal.sign(balance);
 
         var dateTransaction = accountCard.value(rowNr, 'JDate');
         var d1 = Banana.Converter.toDate(dateTransaction);
@@ -371,17 +360,17 @@ function CalcInterest(doc, param) {
             t2 = Date.UTC(d2.getFullYear(), d2.getMonth(), d2.getDate());
         }
         days = (t2 - t1) / oneDay;
-        if (balance > 0) {
-            daysNumberDebit = Number(balance * days);
-            daysNumberDebit = Number((daysNumberDebit).toFixed());
+        // numbers (balance x days) rounded to integer with Banana SDecimal:
+        // in floating point e.g. 2.05 * 30 = 61.49999999999999 -> 61 instead of 62
+        if (balanceSign > 0) {
+            daysNumberDebit = Number(Banana.SDecimal.round(
+                Banana.SDecimal.multiply(balance, days), { 'decimals': 0 }));
             rv.daysNumberTotalDebit += daysNumberDebit;
-            rv.daysNumberTotalDebit = Number((rv.daysNumberTotalDebit).toFixed());
         }
-        if (balance < 0) {
-            daysNumberCredit = balance * (-1) * days;
-            daysNumberCredit = Number((daysNumberCredit).toFixed());
+        if (balanceSign < 0) {
+            daysNumberCredit = Number(Banana.SDecimal.round(
+                Banana.SDecimal.multiply(Banana.SDecimal.abs(balance), days), { 'decimals': 0 }));
             rv.daysNumberTotalCredit += daysNumberCredit;
-            rv.daysNumberTotalCredit = Number((rv.daysNumberTotalCredit).toFixed());
         }
         textAccount += Banana.Converter.toLocaleDateFormat(dateTransaction) + "\t" + Banana.Converter.toLocaleNumberFormat(balance) + "\t" + days;
         textAccount += "\t" + daysNumberDebit + "\t" + rv.daysNumberTotalDebit + "\t" + daysNumberCredit + "\t" + rv.daysNumberTotalCredit + "\n";
@@ -389,12 +378,19 @@ function CalcInterest(doc, param) {
     // calculate interest
     var interestExactDebit = rv.daysNumberTotalDebit * param.interestRateDebit / param.daysYear / 100;
     var interestExactCredit = rv.daysNumberTotalCredit * param.interestRateCredit / param.daysYear / 100;
-    rv.interestAmountDebit = interestExactDebit.toFixed(param.roundDecimals);
-    rv.interestAmountCredit = interestExactCredit.toFixed(param.roundDecimals);
-    // transaction amounts: exact value rounded once to 2 decimals
-    // (rounding the already rounded amount again gives e.g. 250.6849 -> 250.685 -> 250.69)
-    rv.transactionAmountDebit = Banana.SDecimal.round(interestExactDebit.toFixed(10), { 'decimals': 2 });
-    rv.transactionAmountCredit = Banana.SDecimal.round(interestExactCredit.toFixed(10), { 'decimals': 2 });
+    // interest amounts rounded with Banana SDecimal to the decimals chosen by the user
+    // (toFixed() can round down values like 1.0005 because of the binary representation);
+    // toFixed(10) only converts the number to a string without exponent notation
+    param.roundDecimals = GetRoundDecimals(param.roundDecimals);
+    rv.interestAmountDebit = Banana.SDecimal.round(interestExactDebit.toFixed(10), { 'decimals': param.roundDecimals });
+    rv.interestAmountCredit = Banana.SDecimal.round(interestExactCredit.toFixed(10), { 'decimals': param.roundDecimals });
+    // transaction amounts: interest amount rounded to roundDecimals, then to the decimals
+    // of the accounting file (as the original extension). If roundDecimals is greater than
+    // the file decimals the result can differ by one unit from currentInterest
+    // (e.g. 250.6849 -> 250.685 -> 250.69); with roundDecimals = file decimals it is equal.
+    rv.amountDecimals = GetAmountDecimals(doc);
+    rv.transactionAmountDebit = Banana.SDecimal.round(rv.interestAmountDebit, { 'decimals': rv.amountDecimals });
+    rv.transactionAmountCredit = Banana.SDecimal.round(rv.interestAmountCredit, { 'decimals': rv.amountDecimals });
     // write results
     if (!param.useBudgetData) {
         rv.displayText += "Current data account:\t" + param.accountId + " " + rv.accountDescription + "\n";
@@ -439,6 +435,20 @@ function CalcInterest(doc, param) {
     return rv;
 }
 
+// roundDecimals as integer 0..10, default 3 if invalid
+function GetRoundDecimals(value) {
+    var text = String(value === null || typeof value === "undefined" ? "" : value).trim();
+    if (!/^([0-9]|10)$/.test(text))
+        return 3;
+    return Number(text);
+}
+
+// Decimals of the amounts of the accounting file (file properties), default 2
+function GetAmountDecimals(doc) {
+    var decimals = parseInt(doc.info("Base", "DecimalsAmounts"), 10);
+    return isNaN(decimals) ? 2 : decimals;
+}
+
 // Interest calculated by Banana currentInterest() (budgetInterest() for budget data).
 // Banana uses Act/365 Fixed and the same days count: with Act/360 there is nothing to compare.
 function CompareCurrentInterest(doc, param, rv) {
@@ -462,20 +472,20 @@ function CompareCurrentInterest(doc, param, rv) {
     // sign of the returned value is not documented: compare absolute values
     debit = Banana.SDecimal.abs(debit);
     credit = Banana.SDecimal.abs(credit);
-    text += "Interest amount debit:\t" + Banana.Converter.toLocaleNumberFormat(debit, 2);
-    text += CompareCurrentInterestDifference(debit, rv.transactionAmountDebit) + "\n";
-    text += "Interest amount credit:\t" + Banana.Converter.toLocaleNumberFormat(credit, 2);
-    text += CompareCurrentInterestDifference(credit, rv.transactionAmountCredit) + "\n";
+    text += "Interest amount debit:\t" + Banana.Converter.toLocaleNumberFormat(debit, rv.amountDecimals);
+    text += CompareCurrentInterestDifference(debit, rv.transactionAmountDebit, rv.amountDecimals) + "\n";
+    text += "Interest amount credit:\t" + Banana.Converter.toLocaleNumberFormat(credit, rv.amountDecimals);
+    text += CompareCurrentInterestDifference(credit, rv.transactionAmountCredit, rv.amountDecimals) + "\n";
     // empty line to separate the account card table
     text += "\n";
     return text;
 }
 
-function CompareCurrentInterestDifference(bananaAmount, amount) {
+function CompareCurrentInterestDifference(bananaAmount, amount, decimals) {
     var difference = Banana.SDecimal.subtract(amount, bananaAmount);
     if (Banana.SDecimal.isZero(difference))
         return "";
-    return "\tdifference: " + Banana.Converter.toLocaleNumberFormat(difference, 2);
+    return "\tdifference: " + Banana.Converter.toLocaleNumberFormat(difference, decimals);
 }
 
 function CreateTransactions(doc, param, calcInterests) {
@@ -518,7 +528,7 @@ function CreateTransactionsDoubleEntry(doc, param, calcInterests, accountingInfo
         //AccountCredit
         output += "[CA]\t";
         //Amount
-        output += Banana.Converter.toLocaleNumberFormat(calcInterests.transactionAmountDebit);
+        output += Banana.Converter.toLocaleNumberFormat(calcInterests.transactionAmountDebit, calcInterests.amountDecimals);
         output += "\n";
     }
     if (!Banana.SDecimal.isZero(calcInterests.transactionAmountCredit)) {
@@ -538,7 +548,7 @@ function CreateTransactionsDoubleEntry(doc, param, calcInterests, accountingInfo
         //AccountCredit
         output += param.accountId + "\t";
         //Amount
-        output += Banana.Converter.toLocaleNumberFormat(calcInterests.transactionAmountCredit);
+        output += Banana.Converter.toLocaleNumberFormat(calcInterests.transactionAmountCredit, calcInterests.amountDecimals);
         output += "\n";
     }
     return output;
@@ -579,7 +589,7 @@ function CreateTransactionsIncomeExpenses(doc, param, calcInterests, accountingI
         output += texts.from + " " + Banana.Converter.toLocaleDateFormat(param.startDate) + " ";
         output += texts.to + " " + Banana.Converter.toLocaleDateFormat(param.endDate) + "   \t";
         //Income
-        output += Banana.Converter.toLocaleNumberFormat(calcInterests.transactionAmountDebit) + "\t";
+        output += Banana.Converter.toLocaleNumberFormat(calcInterests.transactionAmountDebit, calcInterests.amountDecimals) + "\t";
         //Expenses
         output += "\t"
         //Account
@@ -603,7 +613,7 @@ function CreateTransactionsIncomeExpenses(doc, param, calcInterests, accountingI
         //Income
         output += "\t"
         //Expenses
-        output += Banana.Converter.toLocaleNumberFormat(calcInterests.transactionAmountCredit)+ "\t";
+        output += Banana.Converter.toLocaleNumberFormat(calcInterests.transactionAmountCredit, calcInterests.amountDecimals)+ "\t";
         //Account
         output += param.accountId + "\t";
         //Category
