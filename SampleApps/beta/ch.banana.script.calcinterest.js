@@ -1,7 +1,7 @@
 // This script calculate an interest rate for the defined period
 // @id = ch.banana.script.calcinterest.js
 // @version = 1.0
-// @pubdate = 2026-12-10
+// @pubdate = 2026-12-03
 // @publisher = Banana.ch SA
 // @description = Calculate interest on account (exact days)
 // @task = app.command
@@ -197,11 +197,15 @@ function validateParams(params) {
     return isValid;
 }
 
-// Balance sheet accounts (BClass 1 and 2) of the Accounts table, for all file types.
-// Groups and Categories (income/expenses) have no BClass 1 or 2 and are excluded.
+// Balance sheet accounts of the Accounts table.
+// Double entry: accounts with BClass 1 and 2 (groups, income and expenses excluded).
+// Income/expenses and cash book: if no account has BClass 1 or 2, all accounts are taken,
+// as the Accounts table contains only balance sheet accounts (income/expenses are in Categories).
+// Cost centers (.) and segments (:) are always excluded.
 // Returns [{ id: "1001", text: "1001 - Cash" }, ...]
 function GetBalanceSheetAccounts(doc) {
     var accounts = [];
+    var allAccounts = [];
     if (!doc)
         return accounts;
     var table = doc.table('Accounts');
@@ -210,12 +214,15 @@ function GetBalanceSheetAccounts(doc) {
     for (var i = 0; i < table.rowCount; i++) {
         var tRow = table.row(i);
         var id = tRow.value('Account');
-        var bClass = String(tRow.value('BClass'));
-        if (!id || (bClass !== '1' && bClass !== '2'))
+        if (!id || id.charAt(0) == '.' || id.charAt(0) == ':')
             continue;
-        accounts.push({ id: id, text: id + ' - ' + tRow.value('Description') });
+        var account = { id: id, text: id + ' - ' + tRow.value('Description') };
+        allAccounts.push(account);
+        var bClass = String(tRow.value('BClass'));
+        if (bClass === '1' || bClass === '2')
+            accounts.push(account);
     }
-    return accounts;
+    return accounts.length > 0 ? accounts : allAccounts;
 }
 
 // Numbers are shown with 2 to 3 decimals (0 -> "0.00", 2.125 -> "2.125");

@@ -14,7 +14,7 @@
 //
 // @id = ch.banana.script.calcinterest.test
 // @api = 1.0
-// @pubdate = 2026-12-10
+// @pubdate = 2026-12-09
 // @publisher = Banana.ch SA
 // @description = <TEST ch.banana.script.calcinterest.js>
 // @task = app.command
@@ -203,6 +203,20 @@ CalcInterestTest.prototype.testBalanceSheetAccounts = function () {
             found1001 = true;
     }
     Test.assert(found1001, "account 1001 not in the list");
+
+    // income/expenses: accounts of the Accounts table, categories excluded
+    var fileIE = "file:script/../test/testcases/calcinterest_ie.ac2";
+    var banDocIE = Banana.application.openDocument(fileIE);
+    Test.assert(banDocIE, "Banana document " + fileIE + " not found");
+    if (!banDocIE)
+        return;
+    var accountsIE = GetBalanceSheetAccounts(banDocIE);
+    var idsIE = [];
+    for (var j = 0; j < accountsIE.length; j++)
+        idsIE.push(accountsIE[j].id);
+    Test.assert(idsIE.indexOf("1001") >= 0, "income/expenses: account 1001 not in the list");
+    Test.assert(idsIE.indexOf("2120") >= 0, "income/expenses: account 2120 not in the list");
+    Test.assert(idsIE.indexOf("3000") < 0 && idsIE.indexOf("6000") < 0, "income/expenses: categories in the list");
 }
 
 CalcInterestTest.prototype.testConvertParamAccount = function () {
