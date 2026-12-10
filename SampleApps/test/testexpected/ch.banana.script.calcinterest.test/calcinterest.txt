@@ -86,4 +86,72 @@
 \keyvalue{transactionAmountCredit}{1688.63}
 \keyvalue{bananaInterestDebit}{794.4}
 \keyvalue{bananaInterestCredit}{1688.63}
+\section{Period 15.03.2024 - 30.09.2024}
+\keyvalue{File hash}{57136a0cfea98c68187eb3e79202e9dc}
+\keyvalue{accountId}{1001}
+\keyvalue{startDate}{2024-03-15}
+\keyvalue{endDate}{2024-09-30}
+\keyvalue{daysYear}{365}
+\keyvalue{roundDecimals}{3}
+\keyvalue{interestRateDebit}{5}
+\keyvalue{interestRateCredit}{1}
+\keyvalue{daysNumberTotalDebit}{10010000}
+\keyvalue{daysNumberTotalCredit}{20300000}
+\keyvalue{interestAmountDebit}{1371.233}
+\keyvalue{interestAmountCredit}{556.164}
+\keyvalue{transactionAmountDebit}{1371.23}
+\keyvalue{transactionAmountCredit}{556.16}
+\keyvalue{bananaInterestDebit}{1371.23}
+\keyvalue{bananaInterestCredit}{556.16}
+\section{Period ending on a movement date 01.01.2024 - 01.08.2024}
+\keyvalue{File hash}{57136a0cfea98c68187eb3e79202e9dc}
+\keyvalue{accountId}{1001}
+\keyvalue{startDate}{2024-01-01}
+\keyvalue{endDate}{2024-08-01}
+\keyvalue{daysYear}{365}
+\keyvalue{roundDecimals}{3}
+\keyvalue{interestRateDebit}{5}
+\keyvalue{interestRateCredit}{1}
+\keyvalue{daysNumberTotalDebit}{8840000}
+\keyvalue{daysNumberTotalCredit}{4495000}
+\keyvalue{interestAmountDebit}{1210.959}
+\keyvalue{interestAmountCredit}{123.151}
+\keyvalue{transactionAmountDebit}{1210.96}
+\keyvalue{transactionAmountCredit}{123.15}
+\keyvalue{bananaInterestDebit}{1210.96}
+\keyvalue{bananaInterestCredit}{123.15}
+\section{One day 01.09.2024}
+\keyvalue{File hash}{57136a0cfea98c68187eb3e79202e9dc}
+\keyvalue{accountId}{1001}
+\keyvalue{startDate}{2024-09-01}
+\keyvalue{endDate}{2024-09-01}
+\keyvalue{daysYear}{365}
+\keyvalue{roundDecimals}{3}
+\keyvalue{interestRateDebit}{5}
+\keyvalue{interestRateCredit}{1}
+\keyvalue{daysNumberTotalDebit}{155000}
+\keyvalue{daysNumberTotalCredit}{0}
+\keyvalue{interestAmountDebit}{21.233}
+\keyvalue{interestAmountCredit}{0.000}
+\keyvalue{transactionAmountDebit}{21.23}
+\keyvalue{transactionAmountCredit}{0.00}
+\keyvalue{bananaInterestDebit}{21.23}
+\keyvalue{bananaInterestCredit}{0}
+\section{Rates 0\%}
+\keyvalue{File hash}{57136a0cfea98c68187eb3e79202e9dc}
+\keyvalue{accountId}{1001}
+\keyvalue{startDate}{2024-01-01}
+\keyvalue{endDate}{2024-12-31}
+\keyvalue{daysYear}{365}
+\keyvalue{roundDecimals}{3}
+\keyvalue{interestRateDebit}{0}
+\keyvalue{interestRateCredit}{0}
+\keyvalue{daysNumberTotalDebit}{13645000}
+\keyvalue{daysNumberTotalCredit}{70440000}
+\keyvalue{interestAmountDebit}{0.000}
+\keyvalue{interestAmountCredit}{0.000}
+\keyvalue{transactionAmountDebit}{0.00}
+\keyvalue{transactionAmountCredit}{0.00}
+\keyvalue{bananaInterestDebit}{0}
+\keyvalue{bananaInterestCredit}{0}
 \end{document}

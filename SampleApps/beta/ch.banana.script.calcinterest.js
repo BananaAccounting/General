@@ -1,7 +1,7 @@
 // This script calculate an interest rate for the defined period
 // @id = ch.banana.script.calcinterest.js
 // @version = 1.0
-// @pubdate = 2026-12-03
+// @pubdate = 2026-12-10
 // @publisher = Banana.ch SA
 // @description = Calculate interest on account (exact days)
 // @task = app.command
@@ -70,8 +70,7 @@ function settingsDialog() {
         interestRateDebit: parameters.interestRateDebit,
         interestRateCredit: parameters.interestRateCredit,
         daysYear: parameters.daysYear,
-        roundDecimals: parameters.roundDecimals,
-        compareCurrentInterest: parameters.compareCurrentInterest
+        roundDecimals: parameters.roundDecimals
     }));
     return true;
 }
@@ -158,17 +157,6 @@ function ConvertParam(param, accounts) {
     currentParam.readValue = function () {
         // raw text, converted with GetRoundDecimals() (invalid -> default 3)
         param.roundDecimals = this.value;
-    };
-    convertedParam.data.push(currentParam);
-
-    currentParam = {};
-    currentParam.name = 'compareCurrentInterest';
-    currentParam.title = 'Check with Banana function currentInterest() (Act/365 only)';
-    currentParam.type = 'bool';
-    currentParam.value = param.compareCurrentInterest ? true : false;
-    currentParam.defaultvalue = false;
-    currentParam.readValue = function () {
-        param.compareCurrentInterest = this.value;
     };
     convertedParam.data.push(currentParam);
 
@@ -270,8 +258,6 @@ function InitParameters(doc) {
     parameters.useBudgetData = false;
     // display account card
     parameters.addTextAccountCard = true;
-    // show the interest calculated by Banana currentInterest() in the printout
-    parameters.compareCurrentInterest = false;
     return parameters;
 }
 
@@ -414,8 +400,6 @@ function CalcInterest(doc, param) {
     rv.displayText += "Interest amount:\t" + Banana.Converter.toLocaleNumberFormat(rv.interestAmountCredit, param.roundDecimals) + "\n";
     rv.displayText += "\n";
     rv.displayText += "Day count convention:\t" + GetDayCountText(param.daysYear) + "\n";
-    if (param.compareCurrentInterest)
-        rv.displayText += CompareCurrentInterest(doc, param, rv);
     // add account card data
     if (param.addTextAccountCard === true) {
         rv.displayText += "Date" + "\t" + "Balance" + "\t" + "Days" + "\t" + "#Debit" + "\t" + "#TotalDebit" + "\t" + "#Credit" + "\t" + "#TotalCredit" + "\n";
@@ -449,15 +433,15 @@ function GetAmountDecimals(doc) {
     return isNaN(decimals) ? 2 : decimals;
 }
 
-// Interest calculated by Banana currentInterest() (budgetInterest() for budget data).
-// Banana uses Act/365 Fixed and the same days count: with Act/360 there is nothing to compare.
+// Interest calculated by Banana currentInterest() (budgetInterest() for budget data),
+// used by the tests to check the calculation of the extension.
+// Banana uses Act/365 Fixed with the same days count: with Act/360 the differences are null.
+// Returns absolute values as SDecimal strings:
+// { debit, credit, differenceDebit, differenceCredit } (difference = transaction amount - Banana)
 function CompareCurrentInterest(doc, param, rv) {
-    var functionName = param.useBudgetData ? "budgetInterest()" : "currentInterest()";
-    var text = "\nCheck: interest calculated by the Banana function " + functionName + "\n";
-    if (param.daysYear != 365) {
-        text += "Not available:\t" + functionName + " uses Act/365 Fixed\n\n";
-        return text;
-    }
+    var result = { debit: "0", credit: "0", differenceDebit: null, differenceCredit: null };
+    if (!doc)
+        return result;
     var debit = 0;
     var credit = 0;
     // positive rate = interest on debit, negative rate = interest on credit
@@ -469,23 +453,14 @@ function CompareCurrentInterest(doc, param, rv) {
         debit = doc.budgetInterest(param.accountId, String(param.interestRateDebit), param.startDate, param.endDate);
         credit = doc.budgetInterest(param.accountId, String(-param.interestRateCredit), param.startDate, param.endDate);
     }
-    // sign of the returned value is not documented: compare absolute values
-    debit = Banana.SDecimal.abs(debit);
-    credit = Banana.SDecimal.abs(credit);
-    text += "Interest amount debit:\t" + Banana.Converter.toLocaleNumberFormat(debit, rv.amountDecimals);
-    text += CompareCurrentInterestDifference(debit, rv.transactionAmountDebit, rv.amountDecimals) + "\n";
-    text += "Interest amount credit:\t" + Banana.Converter.toLocaleNumberFormat(credit, rv.amountDecimals);
-    text += CompareCurrentInterestDifference(credit, rv.transactionAmountCredit, rv.amountDecimals) + "\n";
-    // empty line to separate the account card table
-    text += "\n";
-    return text;
-}
-
-function CompareCurrentInterestDifference(bananaAmount, amount, decimals) {
-    var difference = Banana.SDecimal.subtract(amount, bananaAmount);
-    if (Banana.SDecimal.isZero(difference))
-        return "";
-    return "\tdifference: " + Banana.Converter.toLocaleNumberFormat(difference, decimals);
+    // sign of the returned value is not documented: absolute values
+    result.debit = Banana.SDecimal.abs(debit);
+    result.credit = Banana.SDecimal.abs(credit);
+    if (param.daysYear == 365) {
+        result.differenceDebit = Banana.SDecimal.subtract(rv.transactionAmountDebit, result.debit);
+        result.differenceCredit = Banana.SDecimal.subtract(rv.transactionAmountCredit, result.credit);
+    }
+    return result;
 }
 
 function CreateTransactions(doc, param, calcInterests) {

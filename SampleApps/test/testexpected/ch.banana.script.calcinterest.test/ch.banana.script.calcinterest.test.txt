@@ -24,6 +24,9 @@
 \begin{test}{testCalcInterest}
 \keyvalue{Result}{Passed}
 \end{test}
+\begin{test}{testQuarters}
+\keyvalue{Result}{Passed}
+\end{test}
 \begin{test}{testDaysAcrossDst}
 \keyvalue{Result}{Passed}
 \end{test}
@@ -33,7 +36,7 @@
 \begin{test}{testFormatRate}
 \keyvalue{Result}{Passed}
 \end{test}
-\begin{test}{testValidateParams}
+\begin{test}{testGetRoundDecimals}
 \keyvalue{Result}{Passed}
 \end{test}
 \begin{test}{testBalanceSheetAccounts}

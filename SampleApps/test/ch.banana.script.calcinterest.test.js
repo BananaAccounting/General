@@ -87,6 +87,16 @@ CalcInterestTest.prototype.testCalcInterest = function () {
                 { accountId: "2120", interestRateDebit: 2.125, interestRateCredit: 0.875, roundDecimals: 2 }, fileName);
         }
 
+        // other periods and rates, account 1001
+        RunCalcInterestTest(this.testLogger, "Period 15.03.2024 - 30.09.2024",
+            { startDate: "2024-03-15", endDate: "2024-09-30" }, fileName);
+        RunCalcInterestTest(this.testLogger, "Period ending on a movement date 01.01.2024 - 01.08.2024",
+            { endDate: "2024-08-01" }, fileName);
+        RunCalcInterestTest(this.testLogger, "One day 01.09.2024",
+            { startDate: "2024-09-01", endDate: "2024-09-01" }, fileName);
+        RunCalcInterestTest(this.testLogger, "Rates 0%",
+            { interestRateDebit: 0, interestRateCredit: 0 }, fileName);
+
         this.testLogger.close();
         if (!this.progressBar.step())
             break;
@@ -94,6 +104,36 @@ CalcInterestTest.prototype.testCalcInterest = function () {
 
     this.progressBar.finish();
     this.testLogger = parentLogger;
+}
+
+// The numbers of the four quarters must add up to the numbers of the whole year:
+// each period counts from the start date to the end date included, without gaps or overlaps.
+// No logging, only assertions.
+CalcInterestTest.prototype.testQuarters = function () {
+    var banDoc = Banana.application.openDocument(this.fileNameList[0]);
+    Test.assert(banDoc, "Banana document " + this.fileNameList[0] + " not found");
+    if (!banDoc)
+        return;
+    var periods = [["2024-01-01", "2024-03-31"], ["2024-04-01", "2024-06-30"],
+        ["2024-07-01", "2024-09-30"], ["2024-10-01", "2024-12-31"]];
+    var params = InitParameters(banDoc);
+    params.accountId = "1001";
+    params.interestRateDebit = 5;
+    params.interestRateCredit = 1;
+    params.startDate = "2024-01-01";
+    params.endDate = "2024-12-31";
+    var year = CalcInterest(banDoc, params);
+    var sumDebit = 0;
+    var sumCredit = 0;
+    for (var i = 0; i < periods.length; i++) {
+        params.startDate = periods[i][0];
+        params.endDate = periods[i][1];
+        var quarter = CalcInterest(banDoc, params);
+        sumDebit += quarter.daysNumberTotalDebit;
+        sumCredit += quarter.daysNumberTotalCredit;
+    }
+    Test.assertIsEqual(sumDebit, year.daysNumberTotalDebit);
+    Test.assertIsEqual(sumCredit, year.daysNumberTotalCredit);
 }
 
 // Replicates the days formula of CalcInterest() on intervals crossing the DST changes
@@ -117,7 +157,7 @@ CalcInterestTest.prototype.testDaysAcrossDst = function () {
     }
 }
 
-// ParseRate, FormatRate and validateParams exist only in the new version:
+// ParseRate, FormatRate and GetRoundDecimals exist only in the new version:
 // in the previous version the test is skipped. No logging, only assertions.
 CalcInterestTest.prototype.testParseRate = function () {
     if (typeof ParseRate !== "function")
@@ -155,29 +195,18 @@ CalcInterestTest.prototype.testFormatRate = function () {
     Test.assertIsEqual(FormatRate(null), "0.00");
 }
 
-CalcInterestTest.prototype.testValidateParams = function () {
-    if (typeof validateParams !== "function")
+// invalid decimals -> default 3
+CalcInterestTest.prototype.testGetRoundDecimals = function () {
+    if (typeof GetRoundDecimals !== "function")
         return;
-    var params = {
-        version: '1.0',
-        data: [
-            { name: 'accountId', value: '1001' },
-            { name: 'interestRateDebit', value: '2,5' },
-            { name: 'interestRateCredit', value: '101' }
-        ]
-    };
-    Test.assertIsEqual(validateParams(params), false);
-    Test.assert(!params.data[1].errorMsg, "valid debit rate has an error message");
-    Test.assert(params.data[2].errorMsg && params.data[2].errorMsg.length > 0, "invalid credit rate without error message");
-
-    params.data[2].value = '1.25';
-    Test.assertIsEqual(validateParams(params), true);
-    Test.assert(!params.data[2].errorMsg, "corrected credit rate still has an error message");
-
-    // no account selected
-    params.data[0].value = '';
-    Test.assertIsEqual(validateParams(params), false);
-    Test.assert(params.data[0].errorMsg && params.data[0].errorMsg.length > 0, "empty account without error message");
+    Test.assertIsEqual(GetRoundDecimals("2"), 2);
+    Test.assertIsEqual(GetRoundDecimals(0), 0);
+    Test.assertIsEqual(GetRoundDecimals("10"), 10);
+    Test.assertIsEqual(GetRoundDecimals("-4"), 3);
+    Test.assertIsEqual(GetRoundDecimals("11"), 3);
+    Test.assertIsEqual(GetRoundDecimals("2.5"), 3);
+    Test.assertIsEqual(GetRoundDecimals("abc"), 3);
+    Test.assertIsEqual(GetRoundDecimals(""), 3);
 }
 
 // GetBalanceSheetAccounts and ConvertParam(param, accounts) exist only in the new version.
@@ -284,13 +313,11 @@ function RunCalcInterestTest(testLogger, sectionName, settings, fileName) {
         testLogger.addKeyValue("transactionAmountCredit", returnValue.transactionAmountCredit);
     }
 
-    // Check with Banana's currentInterest(): 365 days basis, positive rate = debit, negative = credit.
-    // Sign and rounding of the returned value are not documented: compare absolute values.
-    var bananaDebit = Math.abs(Number(banDoc.currentInterest(params.accountId,
-        String(params.interestRateDebit), params.startDate, params.endDate)));
-    var bananaCredit = Math.abs(Number(banDoc.currentInterest(params.accountId,
-        String(-params.interestRateCredit), params.startDate, params.endDate)));
-    // convert Banana's 365 basis to the selected one
+    // Check with Banana's currentInterest() (CompareCurrentInterest() of the extension).
+    // Banana uses Act/365 Fixed: for Act/360 its amounts are converted with factor 365/360.
+    var compare = CompareCurrentInterest(banDoc, params, returnValue);
+    var bananaDebit = Number(compare.debit);
+    var bananaCredit = Number(compare.credit);
     var factor = 365 / params.daysYear;
     testLogger.addKeyValue("bananaInterestDebit", bananaDebit);
     testLogger.addKeyValue("bananaInterestCredit", bananaCredit);
@@ -301,11 +328,11 @@ function RunCalcInterestTest(testLogger, sectionName, settings, fileName) {
         "credit interest differs from currentInterest: " + (bananaCredit * factor) + " / " + returnValue.interestAmountCredit);
     // transaction amounts are rounded twice (roundDecimals, then file decimals):
     // they can differ by one cent from currentInterest
-    if (params.daysYear == 365 && typeof returnValue.transactionAmountDebit !== "undefined") {
-        Test.assert(Math.abs(Number(returnValue.transactionAmountDebit) - bananaDebit) < 0.011,
-            "debit transaction amount differs from currentInterest: " + bananaDebit + " / " + returnValue.transactionAmountDebit);
-        Test.assert(Math.abs(Number(returnValue.transactionAmountCredit) - bananaCredit) < 0.011,
-            "credit transaction amount differs from currentInterest: " + bananaCredit + " / " + returnValue.transactionAmountCredit);
+    if (compare.differenceDebit !== null) {
+        Test.assert(Math.abs(Number(compare.differenceDebit)) < 0.011,
+            "debit transaction amount differs from currentInterest: " + compare.differenceDebit);
+        Test.assert(Math.abs(Number(compare.differenceCredit)) < 0.011,
+            "credit transaction amount differs from currentInterest: " + compare.differenceCredit);
     }
     // displayText uses locale date/number formats: results may differ between machines
     //testLogger.addText(returnValue.displayText);
