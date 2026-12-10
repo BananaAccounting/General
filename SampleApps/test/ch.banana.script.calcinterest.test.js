@@ -14,7 +14,7 @@
 //
 // @id = ch.banana.script.calcinterest.test
 // @api = 1.0
-// @pubdate = 2026-12-09
+// @pubdate = 2026-12-10
 // @publisher = Banana.ch SA
 // @description = <TEST ch.banana.script.calcinterest.js>
 // @task = app.command
@@ -74,6 +74,18 @@ CalcInterestTest.prototype.testCalcInterest = function () {
             { interestRateDebit: 2.125, interestRateCredit: 0.875 }, fileName);
         RunCalcInterestTest(this.testLogger, "Round decimals 2",
             { interestRateDebit: 2.125, interestRateCredit: 0.875, roundDecimals: 2 }, fileName);
+
+        // multi-currency file: also account 2120 in EUR (balances in the account currency)
+        if (fileName.indexOf("calcinterest_multicurrency.ac2") >= 0) {
+            RunCalcInterestTest(this.testLogger, "Account 2120 EUR - Days per year 365",
+                { accountId: "2120", daysYear: 365 }, fileName);
+            RunCalcInterestTest(this.testLogger, "Account 2120 EUR - Days per year 360",
+                { accountId: "2120", daysYear: 360 }, fileName);
+            RunCalcInterestTest(this.testLogger, "Account 2120 EUR - Rates with 3 decimals",
+                { accountId: "2120", interestRateDebit: 2.125, interestRateCredit: 0.875 }, fileName);
+            RunCalcInterestTest(this.testLogger, "Account 2120 EUR - Round decimals 2",
+                { accountId: "2120", interestRateDebit: 2.125, interestRateCredit: 0.875, roundDecimals: 2 }, fileName);
+        }
 
         this.testLogger.close();
         if (!this.progressBar.step())
@@ -252,6 +264,11 @@ function RunCalcInterestTest(testLogger, sectionName, settings, fileName) {
     testLogger.addKeyValue("daysNumberTotalCredit", returnValue.daysNumberTotalCredit);
     testLogger.addKeyValue("interestAmountDebit", returnValue.interestAmountDebit);
     testLogger.addKeyValue("interestAmountCredit", returnValue.interestAmountCredit);
+    // exact value rounded once to 2 decimals (new version only)
+    if (typeof returnValue.transactionAmountDebit !== "undefined") {
+        testLogger.addKeyValue("transactionAmountDebit", returnValue.transactionAmountDebit);
+        testLogger.addKeyValue("transactionAmountCredit", returnValue.transactionAmountCredit);
+    }
 
     // Check with Banana's currentInterest(): 365 days basis, positive rate = debit, negative = credit.
     // Sign and rounding of the returned value are not documented: compare absolute values.
@@ -268,6 +285,11 @@ function RunCalcInterestTest(testLogger, sectionName, settings, fileName) {
         "debit interest differs from currentInterest: " + (bananaDebit * factor) + " / " + returnValue.interestAmountDebit);
     Test.assert(Math.abs(bananaCredit * factor - Number(returnValue.interestAmountCredit)) < 0.01,
         "credit interest differs from currentInterest: " + (bananaCredit * factor) + " / " + returnValue.interestAmountCredit);
+    // with Act/365 the transaction amounts must be equal to currentInterest
+    if (params.daysYear == 365 && typeof returnValue.transactionAmountDebit !== "undefined") {
+        Test.assertIsEqual(Number(returnValue.transactionAmountDebit), bananaDebit);
+        Test.assertIsEqual(Number(returnValue.transactionAmountCredit), bananaCredit);
+    }
     // displayText uses locale date/number formats: results may differ between machines
     //testLogger.addText(returnValue.displayText);
 }

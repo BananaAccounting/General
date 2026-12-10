@@ -31,6 +31,8 @@
 \keyvalue{daysNumberTotalCredit}{67052000}
 \keyvalue{interestAmountDebit}{1869.178}
 \keyvalue{interestAmountCredit}{1837.041}
+\keyvalue{transactionAmountDebit}{1869.18}
+\keyvalue{transactionAmountCredit}{1837.04}
 \keyvalue{bananaInterestDebit}{1869.18}
 \keyvalue{bananaInterestCredit}{1837.04}
 \section{Days per year 360}
@@ -46,6 +48,8 @@
 \keyvalue{daysNumberTotalCredit}{67052000}
 \keyvalue{interestAmountDebit}{1895.139}
 \keyvalue{interestAmountCredit}{1862.556}
+\keyvalue{transactionAmountDebit}{1895.14}
+\keyvalue{transactionAmountCredit}{1862.56}
 \keyvalue{bananaInterestDebit}{1869.18}
 \keyvalue{bananaInterestCredit}{1837.04}
 \section{Rates with 3 decimals}
@@ -61,6 +65,8 @@
 \keyvalue{daysNumberTotalCredit}{67052000}
 \keyvalue{interestAmountDebit}{794.401}
 \keyvalue{interestAmountCredit}{1607.411}
+\keyvalue{transactionAmountDebit}{794.40}
+\keyvalue{transactionAmountCredit}{1607.41}
 \keyvalue{bananaInterestDebit}{794.4}
 \keyvalue{bananaInterestCredit}{1607.41}
 \section{Round decimals 2}
@@ -76,6 +82,76 @@
 \keyvalue{daysNumberTotalCredit}{67052000}
 \keyvalue{interestAmountDebit}{794.40}
 \keyvalue{interestAmountCredit}{1607.41}
+\keyvalue{transactionAmountDebit}{794.40}
+\keyvalue{transactionAmountCredit}{1607.41}
 \keyvalue{bananaInterestDebit}{794.4}
 \keyvalue{bananaInterestCredit}{1607.41}
+\section{Account 2120 EUR - Days per year 365}
+\keyvalue{File hash}{646ff272153f63b16094004131ed16a0}
+\keyvalue{accountId}{2120}
+\keyvalue{startDate}{2024-01-01}
+\keyvalue{endDate}{2024-12-31}
+\keyvalue{daysYear}{365}
+\keyvalue{roundDecimals}{3}
+\keyvalue{interestRateDebit}{5}
+\keyvalue{interestRateCredit}{1}
+\keyvalue{daysNumberTotalDebit}{36004126}
+\keyvalue{daysNumberTotalCredit}{33800000}
+\keyvalue{interestAmountDebit}{4932.072}
+\keyvalue{interestAmountCredit}{926.027}
+\keyvalue{transactionAmountDebit}{4932.07}
+\keyvalue{transactionAmountCredit}{926.03}
+\keyvalue{bananaInterestDebit}{4932.07}
+\keyvalue{bananaInterestCredit}{926.03}
+\section{Account 2120 EUR - Days per year 360}
+\keyvalue{File hash}{646ff272153f63b16094004131ed16a0}
+\keyvalue{accountId}{2120}
+\keyvalue{startDate}{2024-01-01}
+\keyvalue{endDate}{2024-12-31}
+\keyvalue{daysYear}{360}
+\keyvalue{roundDecimals}{3}
+\keyvalue{interestRateDebit}{5}
+\keyvalue{interestRateCredit}{1}
+\keyvalue{daysNumberTotalDebit}{36004126}
+\keyvalue{daysNumberTotalCredit}{33800000}
+\keyvalue{interestAmountDebit}{5000.573}
+\keyvalue{interestAmountCredit}{938.889}
+\keyvalue{transactionAmountDebit}{5000.57}
+\keyvalue{transactionAmountCredit}{938.89}
+\keyvalue{bananaInterestDebit}{4932.07}
+\keyvalue{bananaInterestCredit}{926.03}
+\section{Account 2120 EUR - Rates with 3 decimals}
+\keyvalue{File hash}{646ff272153f63b16094004131ed16a0}
+\keyvalue{accountId}{2120}
+\keyvalue{startDate}{2024-01-01}
+\keyvalue{endDate}{2024-12-31}
+\keyvalue{daysYear}{365}
+\keyvalue{roundDecimals}{3}
+\keyvalue{interestRateDebit}{2.125}
+\keyvalue{interestRateCredit}{0.875}
+\keyvalue{daysNumberTotalDebit}{36004126}
+\keyvalue{daysNumberTotalCredit}{33800000}
+\keyvalue{interestAmountDebit}{2096.131}
+\keyvalue{interestAmountCredit}{810.274}
+\keyvalue{transactionAmountDebit}{2096.13}
+\keyvalue{transactionAmountCredit}{810.27}
+\keyvalue{bananaInterestDebit}{2096.13}
+\keyvalue{bananaInterestCredit}{810.27}
+\section{Account 2120 EUR - Round decimals 2}
+\keyvalue{File hash}{646ff272153f63b16094004131ed16a0}
+\keyvalue{accountId}{2120}
+\keyvalue{startDate}{2024-01-01}
+\keyvalue{endDate}{2024-12-31}
+\keyvalue{daysYear}{365}
+\keyvalue{roundDecimals}{2}
+\keyvalue{interestRateDebit}{2.125}
+\keyvalue{interestRateCredit}{0.875}
+\keyvalue{daysNumberTotalDebit}{36004126}
+\keyvalue{daysNumberTotalCredit}{33800000}
+\keyvalue{interestAmountDebit}{2096.13}
+\keyvalue{interestAmountCredit}{810.27}
+\keyvalue{transactionAmountDebit}{2096.13}
+\keyvalue{transactionAmountCredit}{810.27}
+\keyvalue{bananaInterestDebit}{2096.13}
+\keyvalue{bananaInterestCredit}{810.27}
 \end{document}

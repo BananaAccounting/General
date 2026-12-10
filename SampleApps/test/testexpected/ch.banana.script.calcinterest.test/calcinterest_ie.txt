@@ -31,6 +31,8 @@
 \keyvalue{daysNumberTotalCredit}{70440000}
 \keyvalue{interestAmountDebit}{1869.178}
 \keyvalue{interestAmountCredit}{1929.863}
+\keyvalue{transactionAmountDebit}{1869.18}
+\keyvalue{transactionAmountCredit}{1929.86}
 \keyvalue{bananaInterestDebit}{1869.18}
 \keyvalue{bananaInterestCredit}{1929.86}
 \section{Days per year 360}
@@ -46,6 +48,8 @@
 \keyvalue{daysNumberTotalCredit}{70440000}
 \keyvalue{interestAmountDebit}{1895.139}
 \keyvalue{interestAmountCredit}{1956.667}
+\keyvalue{transactionAmountDebit}{1895.14}
+\keyvalue{transactionAmountCredit}{1956.67}
 \keyvalue{bananaInterestDebit}{1869.18}
 \keyvalue{bananaInterestCredit}{1929.86}
 \section{Rates with 3 decimals}
@@ -61,6 +65,8 @@
 \keyvalue{daysNumberTotalCredit}{70440000}
 \keyvalue{interestAmountDebit}{794.401}
 \keyvalue{interestAmountCredit}{1688.630}
+\keyvalue{transactionAmountDebit}{794.40}
+\keyvalue{transactionAmountCredit}{1688.63}
 \keyvalue{bananaInterestDebit}{794.4}
 \keyvalue{bananaInterestCredit}{1688.63}
 \section{Round decimals 2}
@@ -76,6 +82,8 @@
 \keyvalue{daysNumberTotalCredit}{70440000}
 \keyvalue{interestAmountDebit}{794.40}
 \keyvalue{interestAmountCredit}{1688.63}
+\keyvalue{transactionAmountDebit}{794.40}
+\keyvalue{transactionAmountCredit}{1688.63}
 \keyvalue{bananaInterestDebit}{794.4}
 \keyvalue{bananaInterestCredit}{1688.63}
 \end{document}
