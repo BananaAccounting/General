@@ -38,6 +38,12 @@ function CalcInterestTest() {
 // This method will be called at the beginning of the test case
 CalcInterestTest.prototype.initTestCase = function() {
     this.testLogger = Test.logger;
+    this.progressBar = Banana.application.progressBar;
+
+    this.fileNameList = [];
+    this.fileNameList.push("file:script/../test/testcases/calcinterest.ac2");
+    this.fileNameList.push("file:script/../test/testcases/calcinterest_ie.ac2");
+    this.fileNameList.push("file:script/../test/testcases/calcinterest_multicurrency.ac2");
 }
 
 // This method will be called at the end of the test case
@@ -53,22 +59,29 @@ CalcInterestTest.prototype.cleanup = function() {
 
 }
 
-CalcInterestTest.prototype.testDays365 = function () {
-    RunCalcInterestTest(this.testLogger, "Days per year 365", { daysYear: 365 });
-}
+// Calculation tests: results of each accounting file in a separate logger file
+CalcInterestTest.prototype.testCalcInterest = function () {
+    var parentLogger = this.testLogger;
+    this.progressBar.start(this.fileNameList.length);
 
-CalcInterestTest.prototype.testDays360 = function () {
-    RunCalcInterestTest(this.testLogger, "Days per year 360", { daysYear: 360 });
-}
+    for (var i = 0; i < this.fileNameList.length; i++) {
+        var fileName = this.fileNameList[i];
+        this.testLogger = parentLogger.newLogger(Banana.IO.fileCompleteBaseName(fileName));
 
-CalcInterestTest.prototype.testRate3Decimals = function () {
-    RunCalcInterestTest(this.testLogger, "Rates with 3 decimals",
-        { interestRateDebit: 2.125, interestRateCredit: 0.875 });
-}
+        RunCalcInterestTest(this.testLogger, "Days per year 365", { daysYear: 365 }, fileName);
+        RunCalcInterestTest(this.testLogger, "Days per year 360", { daysYear: 360 }, fileName);
+        RunCalcInterestTest(this.testLogger, "Rates with 3 decimals",
+            { interestRateDebit: 2.125, interestRateCredit: 0.875 }, fileName);
+        RunCalcInterestTest(this.testLogger, "Round decimals 2",
+            { interestRateDebit: 2.125, interestRateCredit: 0.875, roundDecimals: 2 }, fileName);
 
-CalcInterestTest.prototype.testRoundDecimals2 = function () {
-    RunCalcInterestTest(this.testLogger, "Round decimals 2",
-        { interestRateDebit: 2.125, interestRateCredit: 0.875, roundDecimals: 2 });
+        this.testLogger.close();
+        if (!this.progressBar.step())
+            break;
+    }
+
+    this.progressBar.finish();
+    this.testLogger = parentLogger;
 }
 
 // Replicates the days formula of CalcInterest() on intervals crossing the DST changes
@@ -204,11 +217,11 @@ CalcInterestTest.prototype.testConvertParamAccount = function () {
 }
 
 // Global helper (not a prototype method, so the framework does not run it as a test)
-function RunCalcInterestTest(testLogger, sectionName, settings) {
+// fileName: full path of the accounting file
+function RunCalcInterestTest(testLogger, sectionName, settings, fileName) {
 
-    var file1 = "file:script/../test/testcases/calcinterest.ac2";
-    var banDoc = Banana.application.openDocument(file1);
-    Test.assert(banDoc, "Banana document " + file1 + " not found");
+    var banDoc = Banana.application.openDocument(fileName);
+    Test.assert(banDoc, "Banana document " + fileName + " not found");
     if (!banDoc)
         return;
 
@@ -239,6 +252,22 @@ function RunCalcInterestTest(testLogger, sectionName, settings) {
     testLogger.addKeyValue("daysNumberTotalCredit", returnValue.daysNumberTotalCredit);
     testLogger.addKeyValue("interestAmountDebit", returnValue.interestAmountDebit);
     testLogger.addKeyValue("interestAmountCredit", returnValue.interestAmountCredit);
+
+    // Check with Banana's currentInterest(): 365 days basis, positive rate = debit, negative = credit.
+    // Sign and rounding of the returned value are not documented: compare absolute values.
+    var bananaDebit = Math.abs(Number(banDoc.currentInterest(params.accountId,
+        String(params.interestRateDebit), params.startDate, params.endDate)));
+    var bananaCredit = Math.abs(Number(banDoc.currentInterest(params.accountId,
+        String(-params.interestRateCredit), params.startDate, params.endDate)));
+    // convert Banana's 365 basis to the selected one
+    var factor = 365 / params.daysYear;
+    testLogger.addKeyValue("bananaInterestDebit", bananaDebit);
+    testLogger.addKeyValue("bananaInterestCredit", bananaCredit);
+    // same days count as currentInterest(): amounts must match (Banana rounds to 2 decimals)
+    Test.assert(Math.abs(bananaDebit * factor - Number(returnValue.interestAmountDebit)) < 0.01,
+        "debit interest differs from currentInterest: " + (bananaDebit * factor) + " / " + returnValue.interestAmountDebit);
+    Test.assert(Math.abs(bananaCredit * factor - Number(returnValue.interestAmountCredit)) < 0.01,
+        "credit interest differs from currentInterest: " + (bananaCredit * factor) + " / " + returnValue.interestAmountCredit);
     // displayText uses locale date/number formats: results may differ between machines
     //testLogger.addText(returnValue.displayText);
 }

@@ -21,68 +21,7 @@
 %%SCRIPT{C:/p/GitHub/BananaAccounting/General/SampleApps/test/ch.banana.script.calcinterest.test.js}
 %
 \begin{testcase}{CalcInterestTest}
-\begin{test}{testDays365}
-\section{Days per year 365}
-\keyvalue{File hash}{1ee408fec65c3dc1b176f19dad246e1b}
-\keyvalue{accountId}{1001}
-\keyvalue{startDate}{2024-01-01}
-\keyvalue{endDate}{2024-12-31}
-\keyvalue{daysYear}{365}
-\keyvalue{roundDecimals}{3}
-\keyvalue{interestRateDebit}{5}
-\keyvalue{interestRateCredit}{1}
-\keyvalue{daysNumberTotalDebit}{13595000}
-\keyvalue{daysNumberTotalCredit}{70440000}
-\keyvalue{interestAmountDebit}{1862.329}
-\keyvalue{interestAmountCredit}{1929.863}
-\keyvalue{Result}{Passed}
-\end{test}
-\begin{test}{testDays360}
-\section{Days per year 360}
-\keyvalue{File hash}{1ee408fec65c3dc1b176f19dad246e1b}
-\keyvalue{accountId}{1001}
-\keyvalue{startDate}{2024-01-01}
-\keyvalue{endDate}{2024-12-31}
-\keyvalue{daysYear}{360}
-\keyvalue{roundDecimals}{3}
-\keyvalue{interestRateDebit}{5}
-\keyvalue{interestRateCredit}{1}
-\keyvalue{daysNumberTotalDebit}{13595000}
-\keyvalue{daysNumberTotalCredit}{70440000}
-\keyvalue{interestAmountDebit}{1888.194}
-\keyvalue{interestAmountCredit}{1956.667}
-\keyvalue{Result}{Passed}
-\end{test}
-\begin{test}{testRate3Decimals}
-\section{Rates with 3 decimals}
-\keyvalue{File hash}{1ee408fec65c3dc1b176f19dad246e1b}
-\keyvalue{accountId}{1001}
-\keyvalue{startDate}{2024-01-01}
-\keyvalue{endDate}{2024-12-31}
-\keyvalue{daysYear}{365}
-\keyvalue{roundDecimals}{3}
-\keyvalue{interestRateDebit}{2.125}
-\keyvalue{interestRateCredit}{0.875}
-\keyvalue{daysNumberTotalDebit}{13595000}
-\keyvalue{daysNumberTotalCredit}{70440000}
-\keyvalue{interestAmountDebit}{791.490}
-\keyvalue{interestAmountCredit}{1688.630}
-\keyvalue{Result}{Passed}
-\end{test}
-\begin{test}{testRoundDecimals2}
-\section{Round decimals 2}
-\keyvalue{File hash}{1ee408fec65c3dc1b176f19dad246e1b}
-\keyvalue{accountId}{1001}
-\keyvalue{startDate}{2024-01-01}
-\keyvalue{endDate}{2024-12-31}
-\keyvalue{daysYear}{365}
-\keyvalue{roundDecimals}{2}
-\keyvalue{interestRateDebit}{2.125}
-\keyvalue{interestRateCredit}{0.875}
-\keyvalue{daysNumberTotalDebit}{13595000}
-\keyvalue{daysNumberTotalCredit}{70440000}
-\keyvalue{interestAmountDebit}{791.49}
-\keyvalue{interestAmountCredit}{1688.63}
+\begin{test}{testCalcInterest}
 \keyvalue{Result}{Passed}
 \end{test}
 \begin{test}{testDaysAcrossDst}

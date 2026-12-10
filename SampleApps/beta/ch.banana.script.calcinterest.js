@@ -1,7 +1,7 @@
 // This script calculate an interest rate for the defined period
 // @id = ch.banana.script.calcinterest.js
 // @version = 1.0
-// @pubdate = 2026-12-09
+// @pubdate = 2026-12-03
 // @publisher = Banana.ch SA
 // @description = Calculate interest on account (exact days)
 // @task = app.command
@@ -23,15 +23,6 @@ function exec(string) {
     if (!parameters.accountId) {
         Banana.document.addMessage("Account number is empty");
         return;
-    }
-
-    // check if the account exists 
-    if (!Banana.document.table('Accounts').findRowByValue('Account', parameters.accountId)) {
-        var accountId = parameters.accountId.toUpperCase();
-        rowAccount = Banana.document.table("Accounts").findRowByValue("Account", accountId);
-        if (!rowAccount)
-            return;
-        parameters.accountId = parameters.accountId.toUpperCase();
     }
 
     var datePeriod = Banana.Ui.getPeriod('Choose period', Banana.document.startPeriod(), Banana.document.endPeriod())
@@ -137,13 +128,16 @@ function ConvertParam(param, accounts) {
 
     currentParam = {};
     currentParam.name = 'daysYear';
-    currentParam.title = 'Base for interest calculation (days per year)';
+    // daysYear is saved as number (365/360); the item text is only for display
+    var dayCountAct365 = GetDayCountText(365);
+    var dayCountAct360 = GetDayCountText(360);
+    currentParam.title = 'Day count convention';
     currentParam.type = 'combobox';
-    currentParam.items = ['360', '365'];
-    currentParam.value = String(param.daysYear);
-    currentParam.defaultvalue = '365';
+    currentParam.items = [dayCountAct365, dayCountAct360];
+    currentParam.value = param.daysYear == 360 ? dayCountAct360 : dayCountAct365;
+    currentParam.defaultvalue = dayCountAct365;
     currentParam.readValue = function () {
-        param.daysYear = Number(this.value);
+        param.daysYear = this.value == dayCountAct360 ? 360 : 365;
     };
     convertedParam.data.push(currentParam);
 
@@ -159,6 +153,11 @@ function ConvertParam(param, accounts) {
     convertedParam.data.push(currentParam);
 
     return convertedParam;
+}
+
+// Day count convention text, shared by the dialog and the printout
+function GetDayCountText(daysYear) {
+    return daysYear == 360 ? 'Act/360 (actual days / 360)' : 'Act/365 Fixed (actual days / 365)';
 }
 
 // Called by openPropertyEditor before closing: returning false keeps the dialog open
@@ -317,6 +316,12 @@ function CalcInterest(doc, param) {
     }
     progressBar.start(accountCard.rowCount);
 
+    var oneDay = 24 * 3600 * 1000;
+    var dStart = Banana.Converter.toDate(param.startDate);
+    var tStart = Date.UTC(dStart.getFullYear(), dStart.getMonth(), dStart.getDate());
+    var dEnd = Banana.Converter.toDate(param.endDate);
+    var tEnd = Date.UTC(dEnd.getFullYear(), dEnd.getMonth(), dEnd.getDate());
+
     for (rowNr = 0; rowNr < accountCard.rowCount; rowNr++) {
 
         if (!progressBar.step(1))
@@ -330,28 +335,32 @@ function CalcInterest(doc, param) {
 
         var dateTransaction = accountCard.value(rowNr, 'JDate');
         var d1 = Banana.Converter.toDate(dateTransaction);
+        // Days count as Banana currentInterest(): first day excluded, last day included.
+        // Each balance counts from the day after its date up to the next date included,
+        // the last balance up to the end date included.
+        // Date.UTC: exact calendar days, independent of time zone and DST (summer time).
+        // getTime() on local dates is wrong across DST: a day can last 23 or 25 hours.
+        var t1 = Date.UTC(d1.getFullYear(), d1.getMonth(), d1.getDate());
+        // opening balance (first row at the start date) counts from the start date included
+        if (rowNr == 0 && t1 == tStart)
+            t1 -= oneDay;
+        var t2 = tEnd;
         if (rowNr < accountCard.rowCount - 1) {
             var d2 = Banana.Converter.toDate(accountCard.value(rowNr + 1, 'JDate'));
-            // Date.UTC: exact calendar days, independent of time zone and DST (summer time).
-            // getTime() on local dates is wrong across DST: a day can last 23 or 25 hours.
-            // var t1 = d1.getTime();
-            // var t2 = d2.getTime();
-            // days = parseInt((t2 - t1) / (24 * 3600 * 1000));
-            var t1 = Date.UTC(d1.getFullYear(), d1.getMonth(), d1.getDate());
-            var t2 = Date.UTC(d2.getFullYear(), d2.getMonth(), d2.getDate());
-            days = (t2 - t1) / (24 * 3600 * 1000);
-            if (balance > 0) {
-                daysNumberDebit = Number(balance * days);
-                daysNumberDebit = Number((daysNumberDebit).toFixed());
-                rv.daysNumberTotalDebit += daysNumberDebit;
-                rv.daysNumberTotalDebit = Number((rv.daysNumberTotalDebit).toFixed());
-            }
-            if (balance < 0) {
-                daysNumberCredit = balance * (-1) * days;
-                daysNumberCredit = Number((daysNumberCredit).toFixed());
-                rv.daysNumberTotalCredit += daysNumberCredit;
-                rv.daysNumberTotalCredit = Number((rv.daysNumberTotalCredit).toFixed());
-            }
+            t2 = Date.UTC(d2.getFullYear(), d2.getMonth(), d2.getDate());
+        }
+        days = (t2 - t1) / oneDay;
+        if (balance > 0) {
+            daysNumberDebit = Number(balance * days);
+            daysNumberDebit = Number((daysNumberDebit).toFixed());
+            rv.daysNumberTotalDebit += daysNumberDebit;
+            rv.daysNumberTotalDebit = Number((rv.daysNumberTotalDebit).toFixed());
+        }
+        if (balance < 0) {
+            daysNumberCredit = balance * (-1) * days;
+            daysNumberCredit = Number((daysNumberCredit).toFixed());
+            rv.daysNumberTotalCredit += daysNumberCredit;
+            rv.daysNumberTotalCredit = Number((rv.daysNumberTotalCredit).toFixed());
         }
         textAccount += Banana.Converter.toLocaleDateFormat(dateTransaction) + "\t" + Banana.Converter.toLocaleNumberFormat(balance) + "\t" + days;
         textAccount += "\t" + daysNumberDebit + "\t" + rv.daysNumberTotalDebit + "\t" + daysNumberCredit + "\t" + rv.daysNumberTotalCredit + "\n";
@@ -383,7 +392,7 @@ function CalcInterest(doc, param) {
     rv.displayText += "Interest rate % :\t" + param.interestRateCredit + "\n";
     rv.displayText += "Interest amount:\t" + Banana.Converter.toLocaleNumberFormat(rv.interestAmountCredit) + "\n";
     rv.displayText += "\n";
-    rv.displayText += "Calculation days 365/" + param.daysYear + "\n";
+    rv.displayText += "Day count convention:\t" + GetDayCountText(param.daysYear) + "\n";
     // add account card data
     if (param.addTextAccountCard === true) {
         rv.displayText += "Date" + "\t" + "Balance" + "\t" + "Days" + "\t" + "#Debit" + "\t" + "#TotalDebit" + "\t" + "#Credit" + "\t" + "#TotalCredit" + "\n";
