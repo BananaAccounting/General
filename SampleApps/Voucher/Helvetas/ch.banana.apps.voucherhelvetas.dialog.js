@@ -53,7 +53,6 @@ var LANGUAGES = ["es", "en"];
 var TEXTS = {
     "es": {
         "numberLang": "es",
-        "currency": "bolivianos",
 
         // Dialog
         "dialogTitle": "Comprobante de transacción",
@@ -67,7 +66,9 @@ var TEXTS = {
         "lblEfectivo": "Efectivo",
         "lblCheque": "Cheque",
         "lblBancos": "Bancos",
+        "lblMoneda": "Moneda",
         "lblElaborado": "Elaborado",
+        "lblRevisado": "Revisado",
         "lblAutorizado": "Autorizado",
         "lblRecibiConforme": "Recibi conforme",
         "errorTitle": "Error",
@@ -92,17 +93,17 @@ var TEXTS = {
         "colCostCenter": "CENTRO DE COSTOS",
         "colAccount": "CUENTA",
         "colDescription": "DESCRIPCION",
-        "colDebit": "DEBE BS",
-        "colCredit": "HABER BS",
+        "colDebit": "DEBE",
+        "colCredit": "HABER",
         "totals": "TOTALES",
         "amountInWords": "SON: ",
         "signElaborado": "ELABORADO",
+        "signRevisado": "REVISADO",
         "signAutorizado": "AUTORIZADO",
         "signRecibiConforme": "RECIBI CONFORME"
     },
     "en": {
         "numberLang": "en",
-        "currency": "bolivianos",
 
         // Dialog
         "dialogTitle": "Transaction Voucher",
@@ -112,11 +113,13 @@ var TEXTS = {
         "lblDireccion": "Address",
         "lblGestion": "Fiscal year",
         "lblCanceladoA": "Paid to",
-        "lblPorConceptoDe": "Concept",
+        "lblPorConceptoDe": "Purpose",
         "lblEfectivo": "Cash",
         "lblCheque": "Cheque",
         "lblBancos": "Bank",
+        "lblMoneda": "Currency",
         "lblElaborado": "Prepared by",
+        "lblRevisado": "Reviewed by",
         "lblAutorizado": "Authorized by",
         "lblRecibiConforme": "Received by",
         "errorTitle": "Error",
@@ -128,24 +131,25 @@ var TEXTS = {
         "hdrDireccion": "ADDRESS:",
         "hdrGestion": "FISCAL YEAR:",
         "hdrFecha": "DATE:",
-        "hdrTipoCambio": "EXCHANGE RATE:",
+        "hdrTipoCambio": "EXCH. RATE:",
         "hdrNit": "TAX ID:",
         "hdrPagina": "PAGE NO.",
         "voucherTitle": "VOUCHER",
         "voucherNumber": "VOUCHER NO.: ",
         "infoCanceladoA": "PAID TO:",
-        "infoPorConceptoDe": "CONCEPT: ",
+        "infoPorConceptoDe": "PURPOSE: ",
         "infoEfectivo": "CASH:",
         "infoCheque": "CHEQUE:",
         "infoBancos": "BANK:",
         "colCostCenter": "COST CENTER",
         "colAccount": "ACCOUNT",
         "colDescription": "DESCRIPTION",
-        "colDebit": "DEBIT BS",
-        "colCredit": "CREDIT BS",
+        "colDebit": "DEBIT",
+        "colCredit": "CREDIT",
         "totals": "TOTALS",
         "amountInWords": "THE SUM OF: ",
         "signElaborado": "PREPARED BY",
+        "signRevisado": "REVIEWED BY",
         "signAutorizado": "AUTHORIZED BY",
         "signRecibiConforme": "RECEIVED BY"
     }
@@ -194,7 +198,9 @@ function updateDialogTexts(lang) {
     dialog.EfectivoLabel.text = t.lblEfectivo;
     dialog.CequeLabel.text = t.lblCheque;
     dialog.BancosLabel.text = t.lblBancos;
+    dialog.MonedaLabel.text = t.lblMoneda;
     dialog.ElaboradoLabel.text = t.lblElaborado;
+    dialog.RevisadoLabel.text = t.lblRevisado;
     dialog.AutorizadoLabel.text = t.lblAutorizado;
     dialog.RecibiConformeLabel.text = t.lblRecibiConforme;
 }
@@ -252,11 +258,15 @@ function dialogExec() {
             dialog.EfectivoLineEdit.text = param["Efectivo"];
             dialog.ChequeLineEdit.text = param["Cheque"];
             dialog.BancosLineEdit.text = param["Bancos"];
+            dialog.MonedaLineEdit.text = param["Moneda"];
             dialog.ElaboradoLineEdit.text = param["Elaborado"];
+            dialog.RevisadoLineEdit.text = param["Revisado"];
             dialog.AutorizadoLineEdit.text = param["Autorizado"];
             dialog.RecibiConformeLineEdit.text = param["RecibiConforme"];
         }
     }
+
+    dialog.MonedaLineEdit.text = param["Moneda"];
 
     // Language
     if (LANGUAGES.indexOf(param["language"]) < 0) {
@@ -285,7 +295,9 @@ function dialogExec() {
     param["Efectivo"] = dialog.EfectivoLineEdit.text;
     param["Cheque"] = dialog.ChequeLineEdit.text;
     param["Bancos"] = dialog.BancosLineEdit.text;
+    param["Moneda"] = dialog.MonedaLineEdit.text;
     param["Elaborado"] = dialog.ElaboradoLineEdit.text;
+    param["Revisado"] = dialog.RevisadoLineEdit.text;
     param["Autorizado"] = dialog.AutorizadoLineEdit.text;
     param["RecibiConforme"] = dialog.RecibiConformeLineEdit.text;
 
@@ -311,7 +323,9 @@ function initParam() {
         "Efectivo": "",
         "Cheque": "",
         "Bancos": "",
+        "Moneda": "bolivianos", // keeps the previous behaviour for files without saved settings
         "Elaborado": "",
+        "Revisado": "",
         "Autorizado": "",
         "RecibiConforme": ""
     };
@@ -421,9 +435,9 @@ function createReport(report, docNumber) {
     headerCell1.addParagraph(t.hdrGestion, "");
 
     var headerCell2 = tableRow.addCell("", "borderBottom", 1);
-    headerCell2.addParagraph(param["Institucion"], "");
-    headerCell2.addParagraph(param["Direccion"], "");
-    headerCell2.addParagraph(param["Gestion"], "");
+    headerCell2.addParagraph(nonEmpty(param["Institucion"]), "");
+    headerCell2.addParagraph(nonEmpty(param["Direccion"]), "");
+    headerCell2.addParagraph(nonEmpty(param["Gestion"]), "");
 
     var headerCell3 = tableRow.addCell("", "borderBottom", 1);
     headerCell3.addParagraph(t.hdrFecha,  "");
@@ -432,8 +446,8 @@ function createReport(report, docNumber) {
     headerCell3.addParagraph(t.hdrPagina, "");
 
     var headerCell4 = tableRow.addCell("", "borderBottom", 1);
-    headerCell4.addParagraph(Banana.Converter.toLocaleDateFormat(date), "");
-    headerCell4.addParagraph(Banana.Converter.toLocaleNumberFormat(exchange), "");
+    headerCell4.addParagraph(nonEmpty(Banana.Converter.toLocaleDateFormat(date)), "");
+    headerCell4.addParagraph(nonEmpty(formatExchangeRate(exchange)), "");
     headerCell4.addParagraph(" ", "");
     headerCell4.addParagraph().addFieldPageNr();
 
@@ -574,7 +588,7 @@ function createReport(report, docNumber) {
     ***********************************************************************************************************/
     report.addParagraph(" ", "");
     report.addParagraph(" ", "");
-    report.addParagraph(t.amountInWords + getAmountInWords(totDebit, t));
+    report.addParagraph(t.amountInWords + getAmountInWords(totDebit, t, param["Moneda"]));
 
     report.addParagraph(" ", "");
     report.addParagraph(" ", "");
@@ -586,51 +600,52 @@ function createReport(report, docNumber) {
     var col1b = table.addColumn("col1b");
     var col2b = table.addColumn("col2b");
     var col3b = table.addColumn("col3b");
+    var col4b = table.addColumn("col4b");
 
     tableRow = table.addRow();
-    var cell1 = tableRow.addCell("", "", 1);
-    cell1.addParagraph(" ", "");
-    cell1.addParagraph(" ", "");
-    cell1.addParagraph(" ", "");
-    if (param["Elaborado"]) {
-        cell1.addParagraph(param["Elaborado"], "alignCenter");
-    } else {
-        cell1.addParagraph(" ", "");
-    }
-    cell1.addParagraph(" ", "");
-    cell1.addParagraph(" ", "");
-    cell1.addParagraph(" ", "");
-
-    var cell2 = tableRow.addCell("", "", 1);
-    cell2.addParagraph(" ", "");
-    cell2.addParagraph(" ", "");
-    cell2.addParagraph(" ", "");
-    if (param["Autorizado"]) {
-        cell2.addParagraph(param["Autorizado"], "alignCenter");
-    } else {
-        cell2.addParagraph(" ", "");
-    }
-    cell2.addParagraph(" ", "");
-    cell2.addParagraph(" ", "");
-    cell2.addParagraph(" ", "");
-
-    var cell3 = tableRow.addCell("", "", 1);
-    cell3.addParagraph(" ", "");
-    cell3.addParagraph(" ", "");
-    cell3.addParagraph(" ", "");
-    if (param["RecibiConforme"]) {
-        cell3.addParagraph(param["RecibiConforme"], "alignCenter");
-    } else {
-        cell3.addParagraph(" ", "");
-    }
-    cell3.addParagraph(" ", "");
-    cell3.addParagraph(" ", "");
-    cell3.addParagraph(" ", "");
+    addSignatureCell(tableRow, param["Elaborado"]);
+    addSignatureCell(tableRow, param["Revisado"]);
+    addSignatureCell(tableRow, param["Autorizado"]);
+    addSignatureCell(tableRow, param["RecibiConforme"]);
 
     tableRow = table.addRow();
-    tableRow.addCell(t.signElaborado, "styleTitle alignCenter", 1);
-    tableRow.addCell(t.signAutorizado, "styleTitle alignCenter", 1);
-    tableRow.addCell(t.signRecibiConforme, "styleTitle alignCenter", 1);
+    tableRow.addCell(t.signElaborado, "signBox styleTitle alignCenter", 1);
+    tableRow.addCell(t.signRevisado, "signBox styleTitle alignCenter", 1);
+    tableRow.addCell(t.signAutorizado, "signBox styleTitle alignCenter", 1);
+    tableRow.addCell(t.signRecibiConforme, "signBox styleTitle alignCenter", 1);
+}
+
+/**
+    Empty paragraphs take no height: a space keeps label and value lines aligned in the header
+*/
+function nonEmpty(text) {
+    return text ? text : " ";
+}
+
+/**
+    Adds a bordered signature box with the name centered
+*/
+function addSignatureCell(tableRow, name) {
+    var cell = tableRow.addCell("", "signBox", 1);
+    cell.addParagraph(" ", "");
+    cell.addParagraph(" ", "");
+    cell.addParagraph(" ", "");
+    cell.addParagraph(name ? name : " ", name ? "alignCenter" : "");
+    cell.addParagraph(" ", "");
+    cell.addParagraph(" ", "");
+    cell.addParagraph(" ", "");
+}
+
+/**
+    Formats the exchange rate keeping all the decimals stored in the file (min 2):
+    "0.523012561291" => "0.523012561291", "1" => "1.00"
+*/
+function formatExchangeRate(rate) {
+    if (!rate) {
+        return "";
+    }
+    var fraction = (String(rate).split(".")[1] || "").replace(/0+$/, "");
+    return Banana.Converter.toLocaleNumberFormat(rate, Math.max(2, fraction.length));
 }
 
 /**
@@ -638,11 +653,11 @@ function createReport(report, docNumber) {
     "952.90" => "novecientos cincuenta y dos 90/100 bolivianos".
     writtenNumber() rounds, so integer part and cents are handled separately.
 */
-function getAmountInWords(amount, t) {
+function getAmountInWords(amount, t, currency) {
     var parts = String(amount || "0").replace("-", "").split(".");
     var integerPart = parts[0] || "0";
     var cents = ((parts[1] || "") + "00").substr(0, 2);
-    return writtenNumber(integerPart, { lang: t.numberLang }) + " " + cents + "/100 " + t.currency;
+    return writtenNumber(integerPart, { lang: t.numberLang }) + " " + cents + "/100 " + currency;
 }
 
 /**
@@ -702,8 +717,8 @@ function createStyleSheet() {
     stylesheet.addStyle(".col1", "width:10%");
     stylesheet.addStyle(".col2", "width:5%");
     stylesheet.addStyle(".col3", "width:7%");
-    stylesheet.addStyle(".col4", "width:20%");
-    stylesheet.addStyle(".col5", "width:6%");
+    stylesheet.addStyle(".col4", "width:18%");
+    stylesheet.addStyle(".col5", "width:8%");
     stylesheet.addStyle(".col6", "width:10%");
 
     //Table info
@@ -733,10 +748,12 @@ function createStyleSheet() {
     style = stylesheet.addStyle("tableSignatures");
     style.setAttribute("width", "100%");
     style.setAttribute("font-size", "8px");
-    stylesheet.addStyle("table.tableSignatures td", "border: thin solid black; padding-bottom: 2px; padding-top: 5px");
-    stylesheet.addStyle(".col1b", "width:33%");
-    stylesheet.addStyle(".col2b", "width:33%");
-    stylesheet.addStyle(".col3b", "width:33%");
+    stylesheet.addStyle("table.tableSignatures td", "padding-bottom: 2px; padding-top: 5px");
+    stylesheet.addStyle(".signBox", "border: thin solid black");
+    stylesheet.addStyle(".col1b", "width:25%");
+    stylesheet.addStyle(".col2b", "width:25%");
+    stylesheet.addStyle(".col3b", "width:25%");
+    stylesheet.addStyle(".col4b", "width:25%");
 
     return stylesheet;
 }

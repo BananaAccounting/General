@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>400</width>
-    <height>463</height>
+    <height>540</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -98,7 +98,7 @@
      <item row="5" column="1">
       <widget class="QLineEdit" name="PorConceptoDeLineEdit"/>
      </item>
-     <item row="9" column="1">
+     <item row="10" column="1">
       <widget class="QLineEdit" name="ElaboradoLineEdit"/>
      </item>
      <item row="3" column="0">
@@ -176,7 +176,7 @@
        </property>
       </widget>
      </item>
-     <item row="9" column="0">
+     <item row="10" column="0">
       <widget class="QLabel" name="ElaboradoLabel">
        <property name="text">
         <string>Elaborado</string>
@@ -186,13 +186,13 @@
        </property>
       </widget>
      </item>
-     <item row="10" column="1">
+     <item row="12" column="1">
       <widget class="QLineEdit" name="AutorizadoLineEdit"/>
      </item>
-     <item row="11" column="1">
+     <item row="13" column="1">
       <widget class="QLineEdit" name="RecibiConformeLineEdit"/>
      </item>
-     <item row="10" column="0">
+     <item row="12" column="0">
       <widget class="QLabel" name="AutorizadoLabel">
        <property name="text">
         <string>Autorizado</string>
@@ -202,7 +202,7 @@
        </property>
       </widget>
      </item>
-     <item row="11" column="0">
+     <item row="13" column="0">
       <widget class="QLabel" name="RecibiConformeLabel">
        <property name="text">
         <string>Recibi conforme</string>
@@ -234,6 +234,32 @@
         <cstring>VoucherNumberLineEdit</cstring>
        </property>
       </widget>
+     </item>
+     <item row="9" column="0">
+      <widget class="QLabel" name="MonedaLabel">
+       <property name="text">
+        <string>Moneda</string>
+       </property>
+       <property name="buddy">
+        <cstring>MonedaLineEdit</cstring>
+       </property>
+      </widget>
+     </item>
+     <item row="9" column="1">
+      <widget class="QLineEdit" name="MonedaLineEdit"/>
+     </item>
+     <item row="11" column="0">
+      <widget class="QLabel" name="RevisadoLabel">
+       <property name="text">
+        <string>Revisado</string>
+       </property>
+       <property name="buddy">
+        <cstring>RevisadoLineEdit</cstring>
+       </property>
+      </widget>
+     </item>
+     <item row="11" column="1">
+      <widget class="QLineEdit" name="RevisadoLineEdit"/>
      </item>
     </layout>
    </item>
@@ -270,7 +296,9 @@
   <tabstop>EfectivoLineEdit</tabstop>
   <tabstop>ChequeLineEdit</tabstop>
   <tabstop>BancosLineEdit</tabstop>
+  <tabstop>MonedaLineEdit</tabstop>
   <tabstop>ElaboradoLineEdit</tabstop>
+  <tabstop>RevisadoLineEdit</tabstop>
   <tabstop>AutorizadoLineEdit</tabstop>
   <tabstop>RecibiConformeLineEdit</tabstop>
  </tabstops>
